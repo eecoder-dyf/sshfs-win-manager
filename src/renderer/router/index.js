@@ -6,6 +6,7 @@ import AddEditConnectionWindow from '@/components/AddEditConnectionWindow/index'
 import SettingsWindow from '@/components/SettingsWindow/index'
 import PasswordPromptWindow from '@/components/PasswordPromptWindow/index'
 import AboutWindow from '@/components/AboutWindow/index'
+import ImportSshConfigWindow from '@/components/ImportSshConfigWindow/index'
 
 Vue.use(Router)
 
@@ -40,6 +41,11 @@ export default new Router({
       path: '/about',
       name: 'about',
       component: AboutWindow
+    },
+    {
+      path: '/import-ssh-config',
+      name: 'import-ssh-config',
+      component: ImportSshConfigWindow
     },
     {
       path: '*',

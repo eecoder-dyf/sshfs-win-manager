@@ -61,6 +61,11 @@ const mutations = {
       if (!conn.preferredMountPoint) {
         conn.preferredMountPoint = null
       }
+
+      // ProxyJump support
+      if (!Array.isArray(conn.jumpHosts)) {
+        conn.jumpHosts = []
+      }
     })
   }
 }

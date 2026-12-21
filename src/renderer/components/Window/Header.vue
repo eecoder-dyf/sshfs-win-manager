@@ -1,7 +1,7 @@
 <template>
   <div class="header">
     <div class="title">{{title}}</div>
-    
+
     <div class="controls">
       <div class="close" @click="close">
         <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 32 32" version="1.1">
@@ -13,9 +13,9 @@
 </template>
 
 <script>
-import { remote } from 'electron'
+import { getCurrentWindow } from '@electron/remote'
 
-const window = remote.getCurrentWindow()
+const window = getCurrentWindow()
 
 export default {
   name: 'Header',

@@ -58,7 +58,7 @@ export default {
 <style lang="less" scoped>
 .switch-label {
   margin-top: 5px;
-  
+
   .vue-js-switch {
     float: right;
     clear: both;

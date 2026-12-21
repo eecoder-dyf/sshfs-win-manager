@@ -1,18 +1,20 @@
 /* eslint-disable */
 
 const { app } = require('electron')
-const electronDebug = require('electron-debug')
 
-electronDebug({ showDevTools: false })
+process.env.ELECTRON_DISABLE_SECURITY_WARNINGS = 'true'
 
-app.on('ready', () => {
-  let installExtension = require('electron-devtools-installer')
+// F12 / Ctrl+Shift+I toggles the dev tools of the focused window
+app.on('browser-window-created', (event, window) => {
+  window.webContents.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown') return
 
-  installExtension.default(installExtension.VUEJS_DEVTOOLS)
-    .then(() => {})
-    .catch(err => {
-      console.log('Unable to install `vue-devtools`: \n', err)
-    })
+    const key = input.key.toLowerCase()
+
+    if (key === 'f12' || (input.control && input.shift && key === 'i')) {
+      window.webContents.toggleDevTools()
+    }
+  })
 })
 
 require('./index')

@@ -26,13 +26,12 @@
 </template>
 
 <script>
-import { remote } from 'electron'
+import { app, require as remoteRequire } from '@electron/remote'
 
 import Window from '@/components/Window'
 import SwitchLabel from '@/components/SwitchLabel'
 
-const windowManager = remote.require('electron-window-manager')
-const app = remote.require('electron').app
+const windowManager = remoteRequire('electron-window-manager')
 
 export default {
   name: 'settings-window',

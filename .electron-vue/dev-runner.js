@@ -1,20 +1,21 @@
 'use strict'
 
+process.env.NODE_ENV = 'development'
+
 const chalk = require('chalk')
 const electron = require('electron')
 const path = require('path')
-const { say } = require('cfonts')
 const { spawn } = require('child_process')
 const webpack = require('webpack')
 const WebpackDevServer = require('webpack-dev-server')
-const webpackHotMiddleware = require('webpack-hot-middleware')
 
 const mainConfig = require('./webpack.main.config')
 const rendererConfig = require('./webpack.renderer.config')
 
+const DEV_SERVER_PORT = 9080
+
 let electronProcess = null
 let manualRestart = false
-let hotMiddleware
 
 function logStats (proc, data) {
   let log = ''
@@ -25,7 +26,8 @@ function logStats (proc, data) {
   if (typeof data === 'object') {
     data.toString({
       colors: true,
-      chunks: false
+      chunks: false,
+      modules: false
     }).split(/\r?\n/).forEach(line => {
       log += '  ' + line + '\n'
     })
@@ -40,52 +42,43 @@ function logStats (proc, data) {
 
 function startRenderer () {
   return new Promise((resolve, reject) => {
-    rendererConfig.entry.renderer = [path.join(__dirname, 'dev-client')].concat(rendererConfig.entry.renderer)
-    rendererConfig.mode = 'development'
     const compiler = webpack(rendererConfig)
-    hotMiddleware = webpackHotMiddleware(compiler, {
-      log: false,
-      heartbeat: 2500
-    })
-
-    compiler.hooks.compilation.tap('compilation', compilation => {
-      compilation.hooks.htmlWebpackPluginAfterEmit.tapAsync('html-webpack-plugin-after-emit', (data, cb) => {
-        hotMiddleware.publish({ action: 'reload' })
-        cb()
-      })
-    })
+    let resolved = false
 
     compiler.hooks.done.tap('done', stats => {
       logStats('Renderer', stats)
+
+      if (!resolved) {
+        resolved = true
+        resolve()
+      }
     })
 
-    const server = new WebpackDevServer(
-      compiler,
-      {
-        contentBase: path.join(__dirname, '../'),
-        quiet: true,
-        before (app, ctx) {
-          app.use(hotMiddleware)
-          ctx.middleware.waitUntilValid(() => {
-            resolve()
-          })
-        }
+    const server = new WebpackDevServer({
+      port: DEV_SERVER_PORT,
+      hot: true,
+      liveReload: true,
+      static: false,
+      client: {
+        logging: 'warn',
+        overlay: true
+      },
+      devMiddleware: {
+        stats: false
       }
-    )
+    }, compiler)
 
-    server.listen(9080)
+    server.start().catch(reject)
   })
 }
 
 function startMain () {
   return new Promise((resolve, reject) => {
     mainConfig.entry.main = [path.join(__dirname, '../src/main/index.dev.js')].concat(mainConfig.entry.main)
-    mainConfig.mode = 'development'
     const compiler = webpack(mainConfig)
 
     compiler.hooks.watchRun.tapAsync('watch-run', (compilation, done) => {
       logStats('Main', chalk.white.bold('compiling...'))
-      hotMiddleware.publish({ action: 'compiling' })
       done()
     })
 
@@ -114,20 +107,15 @@ function startMain () {
 }
 
 function startElectron () {
-  var args = [
+  const args = [
     '--inspect=5858',
-    path.join(__dirname, '../dist/electron/main.js')
+    path.join(__dirname, '../dist/electron/main.js'),
+    // forward extra args, eg. `npm run dev:tray` => --systray
+    ...process.argv.slice(2).filter(arg => arg !== '--')
   ]
 
-  // detect yarn or npm and process commandline args accordingly
-  if (process.env.npm_execpath.endsWith('yarn.js')) {
-    args = args.concat(process.argv.slice(3))
-  } else if (process.env.npm_execpath.endsWith('npm-cli.js')) {
-    args = args.concat(process.argv.slice(2))
-  }
-
   electronProcess = spawn(electron, args)
-  
+
   electronProcess.stdout.on('data', data => {
     electronLog(data, 'blue')
   })
@@ -157,26 +145,8 @@ function electronLog (data, color) {
   }
 }
 
-function greeting () {
-  const cols = process.stdout.columns
-  let text = ''
-
-  if (cols > 104) text = 'electron-vue'
-  else if (cols > 76) text = 'electron-|vue'
-  else text = false
-
-  if (text) {
-    say(text, {
-      colors: ['yellow'],
-      font: 'simple3d',
-      space: false
-    })
-  } else console.log(chalk.yellow.bold('\n  electron-vue'))
-  console.log(chalk.blue('  getting ready...') + '\n')
-}
-
 function init () {
-  greeting()
+  console.log(chalk.yellow.bold('\n  electron-vue') + chalk.blue('  getting ready...') + '\n')
 
   Promise.all([startRenderer(), startMain()])
     .then(() => {

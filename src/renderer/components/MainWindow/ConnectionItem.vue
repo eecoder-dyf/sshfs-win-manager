@@ -21,7 +21,11 @@
         <span class="sep">•</span>
         {{conn.host}}
         <span class="sep">•</span>
-        {{conn.folder}}
+        {{conn.folder || '~'}}
+        <template v-if="jumpHostsLabel">
+          <span class="sep">•</span>
+          via {{jumpHostsLabel}}
+        </template>
       </div>
     </div>
 
@@ -36,7 +40,7 @@
             <animateTransform attributeName="transform" type="rotate" repeatCount="indefinite" dur="1s" values="0 50 50;360 50 50" keyTimes="0;1"></animateTransform>
           </circle>
         </svg>
-        
+
         <Icon v-show="!isConnectingOrDisconnecting" :icon="isConnected ? 'plugConnected' : 'plugDisconnected'"/>
       </button>
 
@@ -111,6 +115,14 @@ export default {
       } else {
         return this.conn.mountPoint
       }
+    },
+
+    jumpHostsLabel () {
+      if (!Array.isArray(this.conn.jumpHosts) || this.conn.jumpHosts.length === 0) {
+        return ''
+      }
+
+      return this.conn.jumpHosts.map(h => h.name || h.host).join(' → ')
     }
   }
 }
@@ -179,6 +191,9 @@ export default {
       color: fade(contrast(@main-color), 20%);
       font-size: 11pt;
       margin-top: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .local-path {

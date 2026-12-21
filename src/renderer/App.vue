@@ -125,7 +125,7 @@ div.form-row {
 
 div.form-item {
   padding: 6px 0;
-  
+
   // &:focus-within {
   //   label {
   //     color: @primary-color;

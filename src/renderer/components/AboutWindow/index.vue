@@ -35,11 +35,10 @@
 </template>
 
 <script>
-import { shell, remote } from 'electron'
+import { shell } from 'electron'
+import { app } from '@electron/remote'
 
 import Window from '@/components/Window'
-
-const app = remote.app
 
 export default {
   name: 'about-window',
@@ -84,7 +83,7 @@ export default {
     }
   }
 
-  .content {  
+  .content {
     h1 {
       color: @primary-color;
       font-size: 18pt;

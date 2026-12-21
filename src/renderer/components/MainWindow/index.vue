@@ -32,6 +32,10 @@
           <Icon icon="plus"/>
           Add Connection
         </button>
+        <button class="btn" :disabled="listMode !== 'none'" @click="importSshConfig" v-tooltip="'Import hosts from ~/.ssh/config'">
+          <Icon icon="openFolder"/>
+          Import SSH Config
+        </button>
 
         <div class="sep"></div>
 
@@ -65,7 +69,8 @@
 
 <script>
 import fs from 'fs'
-import { remote, clipboard } from 'electron'
+import { clipboard, shell } from 'electron'
+import { require as remoteRequire } from '@electron/remote'
 
 import { v4 as uuid } from 'uuid'
 
@@ -77,7 +82,7 @@ import Window from '@/components/Window'
 import Icon from '@/components/Icon'
 import ConnectionItem from './ConnectionItem'
 
-const windowManager = remote.require('electron-window-manager')
+const windowManager = remoteRequire('electron-window-manager')
 
 export default {
   name: 'main-window',
@@ -162,13 +167,31 @@ export default {
     },
 
     openLocal (path) {
-      remote.shell.openItem(path)
+      shell.openPath(path)
     },
 
     addNewConnection () {
       const window = windowManager.createNew('add-new-connection-window', '', '/index.html#add-new-connection', null, {
         height: 770,
         width: 500,
+        useContentSize: true,
+        frame: false,
+        maximizable: false,
+        minimizable: false,
+        resizable: false,
+        modal: true,
+        parent: windowManager.get('main-window').object
+      }).create()
+
+      window.object.once('ready-to-show', () => {
+        window.object.show()
+      })
+    },
+
+    importSshConfig () {
+      const window = windowManager.createNew('import-ssh-config-window', '', '/index.html#import-ssh-config', null, {
+        height: 570,
+        width: 600,
         useContentSize: true,
         frame: false,
         maximizable: false,
@@ -202,7 +225,7 @@ export default {
     },
 
     cloneConnection (conn) {
-      const connCopy = {...conn}
+      const connCopy = { ...conn }
 
       const randName = Math.random().toString(30).substr(-4)
 
@@ -363,7 +386,7 @@ export default {
     })
 
     ProcessManager.on('terminated', pid => {
-      let conn = this.getConnectionByPid(pid)
+      const conn = this.getConnectionByPid(pid)
 
       if (conn) {
         conn.pid = null
@@ -372,7 +395,7 @@ export default {
     })
 
     ProcessManager.on('not-found', pid => {
-      let conn = this.getConnectionByPid(pid)
+      const conn = this.getConnectionByPid(pid)
 
       if (conn) {
         conn.pid = null
@@ -385,7 +408,7 @@ export default {
     ProcessManager.on('timeout', conn => {
       if (fs.existsSync(conn.mountPoint)) {
         ProcessManager.getLastSpawnedProcess().then(process => {
-          let foundConnection = this.connections.find(i => i.pid === process.pid)
+          const foundConnection = this.connections.find(i => i.pid === process.pid)
 
           if (!foundConnection) {
             conn.pid = process.pid

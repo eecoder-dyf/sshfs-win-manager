@@ -15,11 +15,11 @@
 </template>
 
 <script>
-import { remote } from 'electron'
+import { require as remoteRequire } from '@electron/remote'
 
 import Window from '@/components/Window'
 
-const windowManager = remote.require('electron-window-manager')
+const windowManager = remoteRequire('electron-window-manager')
 
 export default {
   name: 'password-prompt-window',

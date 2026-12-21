@@ -1,9 +1,10 @@
 import { app, Menu, Tray, ipcMain } from 'electron'
 
+import * as remoteMain from '@electron/remote/main'
 import windowManager from 'electron-window-manager'
 
-/* eslint-disable-next-line */
-import store from '../renderer/store'
+// Creates the main process store (persistence + sync with renderer windows)
+import '../renderer/store'
 
 const isSecondInstance = !app.requestSingleInstanceLock()
 
@@ -15,6 +16,40 @@ if (process.env.NODE_ENV !== 'development') {
 }
 
 app.setAppUserModelId('SSHFS-Win Manager')
+
+/*
+ * The renderer code still relies on Node.js APIs (child_process, fs) and on
+ * the `remote` module, so every window needs the legacy web preferences.
+ */
+const WEB_PREFERENCES = {
+  nodeIntegration: true,
+  contextIsolation: false,
+  sandbox: false
+}
+
+remoteMain.initialize()
+
+app.on('browser-window-created', (event, window) => {
+  remoteMain.enable(window.webContents)
+
+  window.webContents.on('remote-require', (e, moduleName) => {
+    if (moduleName === 'electron-window-manager') {
+      e.returnValue = windowManager
+    }
+  })
+})
+
+// Make sure every window created through electron-window-manager (including
+// the ones created from the renderer through @electron/remote) gets them
+const originalCreateNew = windowManager.createNew.bind(windowManager)
+
+windowManager.createNew = (name, title, url, setupTemplate, setup, showDevTools) => {
+  const options = Object.assign({}, setup || {})
+
+  options.webPreferences = Object.assign({}, WEB_PREFERENCES, options.webPreferences || {})
+
+  return originalCreateNew(name, title, url, setupTemplate, options, showDevTools)
+}
 
 windowManager.init({
   appBase: process.env.NODE_ENV === 'production'
@@ -56,11 +91,11 @@ if (isSecondInstance) {
       {
         label: 'Quit',
         click () {
-          mainWindow.object.webContents.send('terminate-child-processes')
-
-          ipcMain.on('child-processes-terminated', () => {
+          ipcMain.once('child-processes-terminated', () => {
             app.quit()
           })
+
+          mainWindow.object.webContents.send('terminate-child-processes')
         }
       },
       {

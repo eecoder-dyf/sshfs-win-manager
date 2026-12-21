@@ -130,19 +130,19 @@ export default {
         height: 35px;
         width: 100%;
       }
-  
+
       select {
         padding: 0 10px;
       }
-  
+
       .value {
         margin-left: 10px;
       }
-  
+
       .remove {
         flex: 0 0 35px;
         margin-left: 10px;
-  
+
         button {
           border: none;
           border-radius: 50px;
@@ -150,11 +150,11 @@ export default {
           fill: @danger-color;
           outline: none;
           cursor: pointer;
-  
+
           &:hover {
             background: fade(contrast(@main-color), 8%);
           }
-  
+
           svg {
             width: 23px;
           }

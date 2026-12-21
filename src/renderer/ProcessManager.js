@@ -5,7 +5,7 @@ import store from './store'
 import ProcessHandlerWin from './ProcessHandlerWin'
 
 let processList = []
-let processWatchList = {}
+const processWatchList = {}
 
 class ProcessManager extends EventEmitter {
   WATCH_INTERVAL = 5000

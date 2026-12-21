@@ -42,6 +42,7 @@ Add your connections and enjoy!
 - Quick debug tool
 - Supports advanced command line params
 - Easily duplicate connections
+- Import connections from `~/.ssh/config` (HostName, User, Port, IdentityFile, ProxyJump, Include)
 - Reorder connections
 - Connection debug log
 
