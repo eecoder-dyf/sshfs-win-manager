@@ -21,7 +21,11 @@ if (process.env.NODE_ENV !== 'development') {
   global.__static = path.join(__dirname, '/static').replace(/\\/g, '\\\\')
 }
 
-app.setAppUserModelId('SSHFS-Win Manager')
+app.setAppUserModelId(
+  app.isPackaged
+    ? 'dev.babum.apps.sshfs-win-manager'
+    : 'dev.babum.apps.sshfs-win-manager.dev'
+)
 
 /*
  * The renderer code still relies on Node.js APIs (child_process, fs) and on
