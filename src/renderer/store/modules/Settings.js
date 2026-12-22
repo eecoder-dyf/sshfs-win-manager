@@ -4,7 +4,9 @@ const state = {
     startupWithOS: true,
     displayTrayMessageOnClose: true,
     processTrackTimeout: 15,
-    showDebugPanel: false
+    showDebugPanel: false,
+    enableContextMenu: true,
+    contextMenuCopyFormat: 'full'
   }
 }
 
@@ -19,7 +21,9 @@ const mutations = {
       startupWithOS: true,
       displayTrayMessageOnClose: true,
       processTrackTimeout: 15,
-      showDebugPanel: false
+      showDebugPanel: false,
+      enableContextMenu: true,
+      contextMenuCopyFormat: 'full'
     }
   }
 }

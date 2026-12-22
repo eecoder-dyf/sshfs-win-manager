@@ -36,6 +36,10 @@
           <Icon icon="openFolder"/>
           Import SSH Config
         </button>
+        <button class="btn" :disabled="listMode !== 'none'" @click="openRemotePath" v-tooltip="'Jump to a remote path (Ctrl+Alt+G)'">
+          <Icon icon="cloudDrive"/>
+          Go to Path
+        </button>
 
         <div class="sep"></div>
 
@@ -69,7 +73,7 @@
 
 <script>
 import fs from 'fs'
-import { clipboard, shell } from 'electron'
+import { clipboard, shell, ipcRenderer } from 'electron'
 import { require as remoteRequire } from '@electron/remote'
 
 import { v4 as uuid } from 'uuid'
@@ -105,8 +109,9 @@ export default {
       this.listMode = this.listMode === 'edit' ? 'none' : 'edit'
     },
 
-    connect (conn) {
+    connect (conn, onConnected = null) {
       conn.status = 'connecting'
+      this.$set(conn, 'resolvedHome', '')
 
       const connect = c => {
         ProcessManager.create(c).then(pid => {
@@ -114,6 +119,10 @@ export default {
           conn.status = 'connected'
 
           this.updateConnectionList()
+
+          if (typeof onConnected === 'function') {
+            onConnected(conn)
+          }
         }).catch(error => {
           conn.status = 'disconnected'
 
@@ -245,9 +254,13 @@ export default {
       }, 200)
     },
 
+    openRemotePath () {
+      ipcRenderer.send('open-remote-path-window')
+    },
+
     settings () {
       const window = windowManager.createNew('settings-window', '', '/index.html#settings', null, {
-        height: 365,
+        height: 475,
         width: 500,
         useContentSize: true,
         frame: false,
@@ -385,12 +398,52 @@ export default {
       }
     })
 
+    this.updateConnectionList()
+
+    windowManager.bridge.on('main-window-message', data => {
+      if (!data || data.message !== 'connect-and-open-remote') {
+        return
+      }
+
+      const conn = this.connections.find(a => a.uuid === data.uuid)
+
+      if (!conn) {
+        return
+      }
+
+      this.connect(conn, connected => {
+        const drive = connected.mountPoint === 'auto' ? connected.preferredMountPoint : connected.mountPoint
+
+        if (!drive) {
+          return
+        }
+
+        const localPath = data.relativePath ? `${drive}\\${data.relativePath}` : `${drive}\\`
+
+        ipcRenderer.invoke('open-local-path', localPath).then(result => {
+          if (result && !result.ok) {
+            this.notify(`Connected to '${connected.name}', but path was not found: ${localPath}`, 'error-icon')
+          }
+        })
+      })
+    })
+
+    ProcessManager.on('home-resolved', ({ uuid, home }) => {
+      const conn = this.connections.find(a => a.uuid === uuid)
+
+      if (conn) {
+        this.$set(conn, 'resolvedHome', home)
+        this.updateConnectionList()
+      }
+    })
+
     ProcessManager.on('terminated', pid => {
       const conn = this.getConnectionByPid(pid)
 
       if (conn) {
         conn.pid = null
         conn.status = 'disconnected'
+        this.updateConnectionList()
       }
     })
 
@@ -400,6 +453,7 @@ export default {
       if (conn) {
         conn.pid = null
         conn.status = 'disconnected'
+        this.updateConnectionList()
 
         this.notify(`'${conn.name}' was disconnected due to a connection error.\nCheck your internet connection`, 'error-icon')
       }
@@ -415,6 +469,7 @@ export default {
             conn.status = 'connected'
 
             ProcessManager.watch(process.pid)
+            this.updateConnectionList()
 
             this.notify(`'${conn.name}' tracked using alternative method`)
           }
@@ -422,6 +477,7 @@ export default {
       } else {
         conn.pid = null
         conn.status = 'disconnected'
+        this.updateConnectionList()
 
         this.notify(`Process Timeout: Couldn't connect to '${conn.name}'`, 'error-icon')
       }

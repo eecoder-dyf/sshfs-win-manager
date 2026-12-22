@@ -24,7 +24,12 @@ class ProcessManager extends EventEmitter {
     }, (this.processHandler.settings.processTrackTimeout * 1000))
 
     return new Promise((resolve, reject) => {
-      this.processHandler.create(conn).then((process) => {
+      this.processHandler.create(conn, home => {
+        this.emit('home-resolved', {
+          uuid: conn.uuid,
+          home
+        })
+      }).then((process) => {
         this.emit('created', {
           conn,
           process

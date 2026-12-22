@@ -43,6 +43,8 @@ Add your connections and enjoy!
 - Supports advanced command line params
 - Easily duplicate connections
 - Import connections from `~/.ssh/config` (HostName, User, Port, IdentityFile, ProxyJump, Include)
+- Jump from remote server paths to mapped local drives (`Ctrl+Alt+G` or tray menu)
+- Optional Explorer context menu on mounted drives: Copy Remote Path & Open Remote Path in SSH (auto-cleaned on exit)
 - Reorder connections
 - Connection debug log
 

@@ -217,7 +217,84 @@ class ProcessHandlerWin {
     )
   }
 
-  async create (conn) {
+  probeRemoteHome (conn, targetHost, targetPort) {
+    return new Promise(resolve => {
+      const folder = (conn.folder || '').trim()
+
+      if (conn.authType !== 'key-file' || (folder !== '' && folder !== '~' && !folder.startsWith('~/'))) {
+        resolve(null)
+        return
+      }
+
+      const sshBinary = join(dirname(this.settings.sshfsBinary), 'ssh.exe')
+
+      if (!fileExistsSync(sshBinary)) {
+        resolve(null)
+        return
+      }
+
+      const args = [
+        '-F', '/dev/null',
+        '-T',
+        '-oBatchMode=yes',
+        '-oStrictHostKeyChecking=no',
+        '-oUserKnownHostsFile=/dev/null',
+        '-oConnectTimeout=5',
+        `-p${parseInt(targetPort, 10) || 22}`
+      ]
+
+      if (conn.keyFile) {
+        args.push('-i', conn.keyFile.replace(/\\/g, '/'))
+      }
+
+      const destination = conn.user ? `${conn.user}@${targetHost}` : targetHost
+      args.push(destination, 'pwd')
+
+      const probeProc = spawn(sshBinary, args, {
+        env: this.buildChildEnv()
+      })
+
+      let stdout = ''
+      let settled = false
+
+      const finish = value => {
+        if (!settled) {
+          settled = true
+          resolve(value)
+        }
+      }
+
+      const timer = setTimeout(() => {
+        probeProc.kill()
+        finish(null)
+      }, 6000)
+
+      probeProc.stdout.on('data', data => {
+        stdout += data.toString()
+      })
+
+      probeProc.on('error', () => {
+        clearTimeout(timer)
+        finish(null)
+      })
+
+      probeProc.on('close', exitCode => {
+        clearTimeout(timer)
+
+        if (exitCode !== 0) {
+          finish(null)
+          return
+        }
+
+        const lines = stdout.split(/\r?\n/).map(l => l.trim()).filter(Boolean)
+        const home = lines[lines.length - 1] || ''
+
+        finish(home.startsWith('/') ? home : null)
+      })
+    })
+  }
+
+  async create (conn, onHomeResolved = null) {
     if (this.settings.sshfsBinary.endsWith('sshfs-win.exe')) {
       this.settings.sshfsBinary = this.settings.sshfsBinary.replace(/sshfs-win\.exe$/, 'sshfs.exe')
     }
@@ -341,6 +418,7 @@ class ProcessHandlerWin {
 
       let debugOutput = ''
       let lastDebugMessage = ''
+      let started = false
 
       sshfsProcess.stderr.on('data', data => {
         data = data.toString().trim()
@@ -351,7 +429,17 @@ class ProcessHandlerWin {
         debugOutput = debugOutput.substr(-512)
         lastDebugMessage = data
 
-        if (data.includes('service sshfs has been started')) {
+        if (!started && data.includes('service sshfs has been started')) {
+          started = true
+
+          if (typeof onHomeResolved === 'function') {
+            this.probeRemoteHome(conn, targetHost, targetPort).then(home => {
+              if (home) {
+                onHomeResolved(home)
+              }
+            })
+          }
+
           resolve(sshfsProcess)
         }
       })

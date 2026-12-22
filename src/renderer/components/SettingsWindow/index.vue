@@ -15,6 +15,15 @@
         <SwitchLabel label="Startup with Windows" v-model="data.startupWithOS"/>
         <SwitchLabel label="Display system tray message on close" v-model="data.displayTrayMessageOnClose"/>
         <SwitchLabel label="Show debug panel" v-model="data.showDebugPanel"/>
+        <SwitchLabel label="Explorer context menu (mounted drives only)" v-model="data.enableContextMenu"/>
+      </div>
+
+      <div v-show="data.enableContextMenu" class="form-item">
+        <label>Copied remote path format</label>
+        <select v-model="data.contextMenuCopyFormat">
+          <option value="full">Full SSH path (user@host:/path)</option>
+          <option value="path">Remote path only (/path)</option>
+        </select>
       </div>
 
       <div class="footer">
