@@ -1,5 +1,7 @@
 <p align="center">
-  <img src="https://img.shields.io/github/v/release/evsar3/sshfs-win-manager?sort=semver">
+  <a href="https://github.com/eecoder-dyf/sshfs-win-manager/releases/latest">
+    <img src="https://img.shields.io/github/v/release/eecoder-dyf/sshfs-win-manager?sort=semver">
+  </a>
   <img src="https://img.shields.io/github/downloads/evsar3/sshfs-win-manager/total">
   <img src="https://img.shields.io/github/issues-raw/evsar3/sshfs-win-manager/bug?color=red">
   <a href="https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=HXZUJ8WX47238" style="margin-left: 50px; vertical-align: middle;">
@@ -12,6 +14,8 @@
 ## Introduction 
 SSHFS-Win Manager is a GUI (graphics user interface) for SSHFS on Windows (comming soon for other platforms).
 
+> Forked from [evsar3/sshfs-win-manager](https://github.com/evsar3/sshfs-win-manager), originally created by [Evandro Araújo (@evsar3)](https://github.com/evsar3).
+
 ## Installation
 **Step 1**  
 
@@ -20,7 +24,7 @@ Follow their [installation instructions](https://github.com/billziss-gh/sshfs-wi
 
 **Step 2**  
 
-Once SSHFS-Win is installed, [**download the lastest sshfs-win-manager**](https://github.com/evsar3/sshfs-win-manager/releases/latest) from the [releases](https://github.com/evsar3/sshfs-win-manager/releases) section and install it.  
+Once SSHFS-Win is installed, [**download the latest sshfs-win-manager**](https://github.com/eecoder-dyf/sshfs-win-manager/releases/latest) from the [releases](https://github.com/eecoder-dyf/sshfs-win-manager/releases) section and install it.  
 
 **Step 3**  
 
