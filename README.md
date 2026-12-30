@@ -53,6 +53,9 @@ Add your connections and enjoy!
 - Connection debug log
 
 ## Screenshots
+![v1.4.0 New Features Demo](docs/demo-v1.4.0.gif)  
+*v1.4.0 New Features: Import `~/.ssh/config`, Go to Remote Path, and Explorer Context Menu (Copy Remote Path / Open in SSH)*
+
 ![Main Window](https://user-images.githubusercontent.com/1992754/179056109-a0df5872-f187-40b1-895c-9ef57abd5fe7.png)  
 *Main Window*
 
